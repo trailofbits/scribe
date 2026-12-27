@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, TypedDict
 
 UNKNOWN_SPEAKER = "UNKNOWN"
 _PARAKEET_VERSION = "parakeet-mlx>=0.4,<1"
@@ -23,10 +23,20 @@ class ScribeError(Exception):
     """Raised when the transcription or diarization pipeline fails."""
 
 
+class _SpeakerSegment(TypedDict):
+    speaker: str
+    start: float
+    end: float
+
+
+class _DiarizationResult(TypedDict):
+    merged_segments: list[_SpeakerSegment]
+
+
 class _Diarizer(Protocol):
     """Protocol for a senko-compatible diarizer."""
 
-    def diarize(self, audio_path: str) -> dict | None: ...
+    def diarize(self, audio_path: str, /) -> _DiarizationResult | None: ...
 
 
 class DiarizationSegment(NamedTuple):
@@ -124,7 +134,7 @@ def _create_diarizer() -> _Diarizer:
         raise ScribeError(msg) from exc
 
     try:
-        return senko.Diarizer(device="auto")  # type: ignore[return-value] — no stubs
+        return senko.Diarizer(device="auto")
     except Exception as exc:
         msg = f"Failed to initialize diarizer: {exc}"
         raise ScribeError(msg) from exc
